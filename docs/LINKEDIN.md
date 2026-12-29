@@ -31,8 +31,7 @@ What it does:
 Built with plain HTML, CSS and vanilla JavaScript — no frameworks — so I
 could learn the fundamentals properly: DOM rendering, localStorage, event
 handling, basic text processing (skill aliases + a small TF-IDF style
-weighting), and writing tests with Node's built-in test runner. CI runs the
-tests on every push via GitHub Actions.
+weighting), and writing tests with Node's built-in test runner.
 
 GitHub: https://github.com/Mitansh99/internship-os
 
@@ -54,8 +53,7 @@ It is built with plain HTML, CSS and JavaScript (no frameworks yet — I
 wanted to understand the basics first). The part I learned the most from was
 the skill matcher: handling aliases like JS/JavaScript and React.js/React,
 and weighting skills by how important they are in the posting instead of
-just counting keywords. I also wrote tests for the core logic and set up
-GitHub Actions to run them on every push.
+just counting keywords. I also wrote tests for the core logic.
 
 It is a learning project, not a finished product — data is stored in the
 browser for now, and I have a list of improvements I want to make. But it is
