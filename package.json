@@ -1,0 +1,11 @@
+{
+  "name": "internship-os",
+  "version": "1.0.0",
+  "description": "A small internship tracker and skill-gap analyzer built with plain HTML, CSS and JavaScript.",
+  "author": "Mitansh Gupta",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
