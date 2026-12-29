@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="InternshipOS - a small internship tracker and skill-gap analyzer built by Mitansh Gupta while learning web development.">
+  <title>InternshipOS - Internship Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <h1>InternshipOS</h1>
+        <p class="tagline">My internship tracker &amp; skill-gap checker, by Mitansh Gupta</p>
+      </div>
+      <nav class="tabs" aria-label="Main views">
+        <button type="button" class="tab active" data-view="dashboard">Dashboard</button>
+        <button type="button" class="tab" data-view="applications">Applications</button>
+        <button type="button" class="tab" data-view="board">Board</button>
+        <button type="button" class="tab" data-view="analyzer">JD Analyzer</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="view active" aria-label="Dashboard">
+      <div class="stats-grid">
+        <div class="card stat"><span class="stat-number" id="statTotal">0</span><span class="stat-label">Total applications</span></div>
+        <div class="card stat"><span class="stat-number" id="statActive">0</span><span class="stat-label">Still active</span></div>
+        <div class="card stat"><span class="stat-number" id="statAverageMatch">0%</span><span class="stat-label">Average skill match</span></div>
+        <div class="card stat"><span class="stat-number" id="statInterviewRate">0%</span><span class="stat-label">Applied &rarr; interview</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Application funnel</h2>
+          <p class="muted small">How many applications reached each step.</p>
+          <div id="funnelChart"></div>
+        </div>
+        <div class="card">
+          <h2>Applications by stage</h2>
+          <div class="donut-row">
+            <canvas id="stageDonut" width="170" height="170" role="img" aria-label="Donut chart of applications by stage"></canvas>
+            <ul id="stageLegend" class="legend"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Upcoming deadlines</h2>
+          <ul id="upcomingList" class="plain-list"></ul>
+        </div>
+        <div class="card">
+          <h2>Work on these first</h2>
+          <p class="muted small">Ranked by my priority score: deadline + match + stage + excitement.</p>
+          <ul id="topPriorityList" class="plain-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Applications list -->
+    <section id="view-applications" class="view" aria-label="Applications">
+      <div class="toolbar card">
+        <div class="toolbar-row">
+          <label class="grow">Search
+            <input type="search" id="searchInput" placeholder="Company, role, skill...">
+          </label>
+          <label>Stage
+            <select id="stageFilter">
+              <option>All</option><option>Saved</option><option>Applied</option>
+              <option>Assessment</option><option>Interview</option>
+              <option>Offer</option><option>Rejected</option>
+            </select>
+          </label>
+          <label>Sort by
+            <select id="sortSelect">
+              <option value="priority">Priority score</option>
+              <option value="deadline">Deadline</option>
+              <option value="match">Match %</option>
+              <option value="company">Company name</option>
+            </select>
+          </label>
+          <button type="button" id="addButton" class="primary">+ Add application</button>
+        </div>
+        <div class="toolbar-row small-buttons">
+          <button type="button" id="sampleButton">Load sample data</button>
+          <button type="button" id="exportJsonButton">Export JSON</button>
+          <button type="button" id="exportCsvButton">Export CSV</button>
+          <button type="button" id="importButton">Import JSON / CSV</button>
+          <input type="file" id="importFile" accept=".json,.csv" hidden>
+          <button type="button" id="clearButton" class="danger-outline">Clear all data</button>
+        </div>
+      </div>
+
+      <p id="emptyState" class="card empty" hidden>
+        Nothing here yet. Add your first application, or load the sample data to see how it looks.
+      </p>
+      <div id="applicationsList" class="applications"></div>
+    </section>
+
+    <!-- Kanban board -->
+    <section id="view-board" class="view" aria-label="Board">
+      <p class="muted">Drag a card to another column to change its stage. On a phone, use the stage dropdown inside Edit instead.</p>
+      <div id="board" class="board"></div>
+    </section>
+
+    <!-- Job description analyzer -->
+    <section id="view-analyzer" class="view" aria-label="Job description analyzer">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Paste a job description</h2>
+          <label for="jdInput">Job description text</label>
+          <textarea id="jdInput" rows="12" placeholder="Paste the full internship posting here..."></textarea>
+          <button type="button" id="sampleJdButton">Use a sample JD</button>
+        </div>
+        <div class="card">
+          <h2>2. Your skills</h2>
+          <label for="mySkillsInput">Skills, separated by commas</label>
+          <textarea id="mySkillsInput" rows="5" placeholder="HTML, CSS, JavaScript, Python, Git..."></textarea>
+          <p class="muted small">Your skills are saved in this browser only (localStorage).</p>
+          <button type="button" id="analyzeButton" class="primary">Check my match</button>
+        </div>
+      </div>
+      <div id="analyzerResult" class="card" hidden></div>
+    </section>
+
+    <footer class="footer muted small">
+      Built with plain HTML, CSS and JavaScript - no libraries. Your data stays in your own browser.
+    </footer>
+  </main>
+
+  <!-- Add / edit form -->
+  <dialog id="appDialog" aria-labelledby="formTitle">
+    <form id="appForm" method="dialog">
+      <h2 id="formTitle">Add application</h2>
+      <div class="form-grid">
+        <label>Company *
+          <input id="fCompany" required placeholder="e.g. Fintech startup (sample)">
+        </label>
+        <label>Role *
+          <input id="fRole" required placeholder="e.g. Frontend Intern">
+        </label>
+        <label>Location
+          <input id="fLocation" placeholder="Remote / Nagpur / Bengaluru">
+        </label>
+        <label>Application link
+          <input id="fLink" type="url" placeholder="https://...">
+        </label>
+        <label>Deadline
+          <input id="fDeadline" type="date">
+        </label>
+        <label>Stage
+          <select id="fStage">
+            <option>Saved</option><option>Applied</option><option>Assessment</option>
+            <option>Interview</option><option>Offer</option><option>Rejected</option>
+          </select>
+        </label>
+        <label>Skill match % (0-100)
+          <input id="fMatch" type="number" min="0" max="100" value="50">
+        </label>
+        <label>How excited am I? (1-5)
+          <input id="fExcitement" type="number" min="1" max="5" value="3">
+        </label>
+      </div>
+      <label>Skills they asked for (comma separated)
+        <input id="fSkills" placeholder="React, JavaScript, Git">
+      </label>
+      <label>Notes
+        <textarea id="fNotes" rows="3" placeholder="Referral? Assessment date? Anything to remember..."></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" id="deleteButton" class="danger-outline" hidden>Delete</button>
+        <span class="grow"></span>
+        <button type="button" id="cancelButton">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="src/core.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
