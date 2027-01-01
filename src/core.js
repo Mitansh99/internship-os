@@ -31,7 +31,7 @@
     ['TypeScript', 'Language', 'typescript', 'ts'],
     ['Python', 'Language', 'python'],
     ['Java', 'Language', 'java'],
-    ['C', 'Language', 'c language'],
+    ['C', 'Language', 'c', 'c language'],
     ['C++', 'Language', 'c++', 'cpp'],
     ['C#', 'Language', 'c#', 'csharp', 'c sharp'],
     ['Go', 'Language', 'golang', 'go language'],
@@ -191,6 +191,24 @@
     return skill ? skill.name : cleanText(rawName);
   }
 
+  // Normalize a list of skills and remove duplicates, keeping the order
+  // the user typed them in. Without this, "JS, JavaScript, js" would be
+  // saved as JavaScript three times, because each alias normalizes to
+  // the same display name.
+  function normalizeSkills(input) {
+    var seen = {};
+    var result = [];
+    splitSkillsInput(input).forEach(function (rawName) {
+      var name = normalizeSkillName(rawName);
+      var key = name.toLowerCase();
+      if (!seen[key]) {
+        seen[key] = true;
+        result.push(name);
+      }
+    });
+    return result;
+  }
+
   // ---------- applications ----------
 
   function normalizeApplication(input) {
@@ -207,7 +225,7 @@
       matchScore: Math.round(clamp(input.matchScore, 0, 100)),
       excitement: Math.round(clamp(input.excitement == null ? 3 : input.excitement, 1, 5)),
       notes: cleanText(input.notes),
-      skills: splitSkillsInput(input.skills).map(normalizeSkillName),
+      skills: normalizeSkills(input.skills),
       createdAt: cleanText(input.createdAt) || new Date().toISOString(),
       updatedAt: cleanText(input.updatedAt) || new Date().toISOString()
     };
@@ -395,7 +413,7 @@
     var sentences = text.split(/[.!?\n;]+/).map(cleanText).filter(Boolean);
     if (sentences.length === 0) sentences = [text];
 
-    var mySkillNames = splitSkillsInput(mySkillsInput).map(normalizeSkillName);
+    var mySkillNames = normalizeSkills(mySkillsInput);
     var mySkillSet = {};
     mySkillNames.forEach(function (name) { mySkillSet[name.toLowerCase()] = true; });
 
@@ -502,11 +520,19 @@
   function csvToApplications(text) {
     var rows = parseCsv(text);
     if (rows.length < 2) return [];
-    var headers = rows[0].map(function (h) { return cleanText(h); });
+    // Headers from a spreadsheet are often capitalised ("Company,Role")
+    // and Excel adds a hidden BOM character before the first header.
+    // Lowercase everything and strip the BOM so those files still import
+    // instead of silently importing nothing.
+    var headers = rows[0].map(function (h) {
+      return cleanText(h).replace(/^\uFEFF/, '').toLowerCase();
+    });
     return rows.slice(1).map(function (cells) {
       var app = {};
       headers.forEach(function (header, index) {
-        if (CSV_FIELDS.indexOf(header) !== -1) app[header] = cells[index] || '';
+        CSV_FIELDS.forEach(function (field) {
+          if (field.toLowerCase() === header) app[field] = cells[index] || '';
+        });
       });
       app.skills = splitSkillsInput(String(app.skills || '').replace(/;/g, ','));
       return normalizeApplication(app);
@@ -521,6 +547,7 @@
     splitSkillsInput: splitSkillsInput,
     findSkill: findSkill,
     normalizeSkillName: normalizeSkillName,
+    normalizeSkills: normalizeSkills,
     normalizeApplication: normalizeApplication,
     daysUntil: daysUntil,
     priorityScore: priorityScore,

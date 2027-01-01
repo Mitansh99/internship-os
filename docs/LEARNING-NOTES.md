@@ -111,10 +111,16 @@ focusable and open with Enter.
 
 ### Tests and CI
 
-14 tests using Node's built-in runner (`node --test`), so there is nothing
+17 tests using Node's built-in runner (`node --test`), so there is nothing
 to install. They cover the parts most likely to break silently: alias
-matching, Java vs JavaScript, match % bounds, priority ordering, funnel
-maths, deadline handling, and the CSV round-trip. The GitHub Actions
+matching, Java vs JavaScript, standalone C vs C++ (a job post listing just
+"C" should count as the C language, but the C in "C++" should not),
+match % bounds, priority ordering, funnel
+maths, deadline handling, the CSV round-trip, spreadsheet-style CSV headers
+(Excel capitalises them and adds a hidden BOM character, which used to make
+import silently find nothing), and duplicate skills
+(typing "JS, JavaScript" should save JavaScript once, because both
+aliases normalize to the same name before duplicates are removed). The GitHub Actions
 workflow in `.github/workflows/ci.yml` runs them on every push and pull
 request, so a broken change shows a red cross on GitHub instead of surprising
 me later.

@@ -39,6 +39,16 @@ test('analyzer does not confuse Java with JavaScript', () => {
   assert.equal(result.matchPercent, 0);
 });
 
+test('analyzer finds standalone C without counting C++ as C', () => {
+  // Job posts often list it as just "C", e.g. "C, C++, Python".
+  // The "C" inside "C++" is a different skill and must not count.
+  const result = Core.analyzeJobDescription(
+    'We need C and Python. C++ is a plus.', 'C');
+  assert.deepEqual(result.matched.map(s => s.name), ['C']);
+  assert.equal(result.matched[0].count, 1);
+  assert.ok(result.missing.map(s => s.name).includes('C++'));
+});
+
 test('match percent stays between 0 and 100', () => {
   const jd = 'Python, SQL, Git and Docker required.';
   assert.equal(Core.analyzeJobDescription(jd, 'Python, SQL, Git, Docker').matchPercent, 100);
@@ -151,6 +161,33 @@ test('CSV export and import round-trips, including commas and quotes', () => {
   assert.deepEqual(back[0].skills, ['React', 'JavaScript']);
   assert.equal(back[0].matchScore, 75);
   assert.equal(back[1].company, 'Beta');
+});
+
+test('CSV import accepts spreadsheet headers (capitalised, with BOM)', () => {
+  // A CSV saved from Excel/Google Sheets often looks like this: capitalised
+  // headers and a hidden BOM character before the first one. It used to
+  // import zero applications without any error.
+  const csv = '\uFEFFCompany,Role,Stage,Skills\n' +
+    'Acme,Frontend Intern,Applied,React; JavaScript';
+  const apps = Core.csvToApplications(csv);
+  assert.equal(apps.length, 1);
+  assert.equal(apps[0].company, 'Acme');
+  assert.equal(apps[0].stage, 'Applied');
+  assert.deepEqual(apps[0].skills, ['React', 'JavaScript']);
+});
+
+test('duplicate skills are removed after alias normalization', () => {
+  // "JS", "JavaScript" and "js" are all the same skill, so it should
+  // only be saved once. Same for "React.js" and "react".
+  const app = Core.normalizeApplication({
+    company: 'X',
+    skills: 'JS, JavaScript, js, React.js, react, Python'
+  });
+  assert.deepEqual(app.skills, ['JavaScript', 'React', 'Python']);
+
+  // The analyzer should not list the same skill twice either.
+  const result = Core.analyzeJobDescription('Python is required.', 'Python, python');
+  assert.deepEqual(result.mySkills, ['Python']);
 });
 
 test('normalizeApplication fills safe defaults and clamps numbers', () => {
