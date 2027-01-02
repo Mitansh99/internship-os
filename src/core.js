@@ -211,6 +211,23 @@
 
   // ---------- applications ----------
 
+  // A deadline must be a real calendar date in yyyy-mm-dd form.
+  // JavaScript's Date quietly rolls impossible dates forward
+  // (2027-02-30 becomes 2 March), so checking isNaN is not enough:
+  // I rebuild the date from its parts and compare them back.
+  function isValidDeadline(value) {
+    var text = cleanText(value);
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (!match) return false;
+    var year = Number(match[1]);
+    var month = Number(match[2]);
+    var day = Number(match[3]);
+    var date = new Date(year, month - 1, day);
+    return date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day;
+  }
+
   function normalizeApplication(input) {
     input = input || {};
     var stage = STAGES.indexOf(input.stage) !== -1 ? input.stage : 'Saved';
@@ -220,7 +237,9 @@
       role: cleanText(input.role),
       location: cleanText(input.location),
       link: cleanText(input.link),
-      deadline: cleanText(input.deadline), // yyyy-mm-dd, or empty
+      // yyyy-mm-dd, or empty. An impossible date (e.g. from a CSV
+      // import, 2027-02-30) is dropped instead of silently moving.
+      deadline: isValidDeadline(input.deadline) ? cleanText(input.deadline) : '',
       stage: stage,
       matchScore: Math.round(clamp(input.matchScore, 0, 100)),
       excitement: Math.round(clamp(input.excitement == null ? 3 : input.excitement, 1, 5)),
@@ -232,7 +251,7 @@
   }
 
   function daysUntil(dateString, today) {
-    if (!dateString) return null;
+    if (!isValidDeadline(dateString)) return null;
     var target = new Date(dateString + 'T00:00:00');
     if (isNaN(target.getTime())) return null;
     var start = today ? new Date(today) : new Date();
@@ -549,6 +568,7 @@
     normalizeSkillName: normalizeSkillName,
     normalizeSkills: normalizeSkills,
     normalizeApplication: normalizeApplication,
+    isValidDeadline: isValidDeadline,
     daysUntil: daysUntil,
     priorityScore: priorityScore,
     filterAndSort: filterAndSort,

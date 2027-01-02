@@ -111,7 +111,7 @@ focusable and open with Enter.
 
 ### Tests and CI
 
-17 tests using Node's built-in runner (`node --test`), so there is nothing
+18 tests using Node's built-in runner (`node --test`), so there is nothing
 to install. They cover the parts most likely to break silently: alias
 matching, Java vs JavaScript, standalone C vs C++ (a job post listing just
 "C" should count as the C language, but the C in "C++" should not),
@@ -124,6 +124,18 @@ aliases normalize to the same name before duplicates are removed). The GitHub Ac
 workflow in `.github/workflows/ci.yml` runs them on every push and pull
 request, so a broken change shows a red cross on GitHub instead of surprising
 me later.
+
+### Impossible dates
+
+JavaScript's `Date` does not reject 30 February — it quietly rolls it
+forward to 2 March. So a wrong deadline typed in a spreadsheet
+(`2027-02-30`) would import and silently move by two days, and the
+priority score would be calculated from the wrong date. My fix
+(`isValidDeadline` in core.js) checks the `yyyy-mm-dd` shape, rebuilds
+the date from year/month/day, and compares the parts back — if they
+changed, the date never existed and the deadline is dropped to empty.
+Leap years work automatically this way: 29 Feb 2028 is valid,
+29 Feb 2027 is not.
 
 ## Questions I might get asked
 

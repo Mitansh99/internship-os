@@ -198,3 +198,19 @@ test('normalizeApplication fills safe defaults and clamps numbers', () => {
   assert.equal(app.stage, 'Saved');
   assert.ok(app.id.length > 0);
 });
+
+test('impossible deadlines are rejected, real ones kept', () => {
+  // JavaScript rolls 2027-02-30 forward to 2 March instead of
+  // erroring, so a bad date from a CSV import used to move silently.
+  assert.equal(Core.isValidDeadline('2027-02-28'), true);
+  assert.equal(Core.isValidDeadline('2028-02-29'), true);  // leap year
+  assert.equal(Core.isValidDeadline('2027-02-29'), false); // not a leap year
+  assert.equal(Core.isValidDeadline('2027-02-30'), false);
+  assert.equal(Core.isValidDeadline('2027-13-01'), false);
+  assert.equal(Core.isValidDeadline('15-01-2027'), false);
+  assert.equal(Core.isValidDeadline(''), false);
+
+  const app = Core.normalizeApplication({ company: 'X', deadline: '2027-02-30' });
+  assert.equal(app.deadline, '');
+  assert.equal(Core.daysUntil('2027-02-30', TODAY), null);
+});
