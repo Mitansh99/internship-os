@@ -228,9 +228,22 @@
       date.getDate() === day;
   }
 
+  // Stage names are forgiving about capital letters and spaces, because
+  // a CSV import might say "applied" or " Interview " instead of the
+  // exact "Applied" / "Interview". Without this, those applications
+  // silently fell back to "Saved" and the funnel numbers were wrong.
+  // A stage that matches nothing still becomes "Saved".
+  function normalizeStage(value) {
+    var wanted = cleanText(value).toLowerCase();
+    for (var i = 0; i < STAGES.length; i++) {
+      if (STAGES[i].toLowerCase() === wanted) return STAGES[i];
+    }
+    return 'Saved';
+  }
+
   function normalizeApplication(input) {
     input = input || {};
-    var stage = STAGES.indexOf(input.stage) !== -1 ? input.stage : 'Saved';
+    var stage = normalizeStage(input.stage);
     return {
       id: cleanText(input.id) || makeId(),
       company: cleanText(input.company),

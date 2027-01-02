@@ -199,6 +199,19 @@ test('normalizeApplication fills safe defaults and clamps numbers', () => {
   assert.ok(app.id.length > 0);
 });
 
+test('stage names ignore capital letters and extra spaces', () => {
+  // A CSV might say "applied" or " Interview ". Those used to fall
+  // back to "Saved" silently, which made the funnel numbers wrong.
+  assert.equal(Core.normalizeApplication({ company: 'X', stage: 'applied' }).stage, 'Applied');
+  assert.equal(Core.normalizeApplication({ company: 'X', stage: ' Interview ' }).stage, 'Interview');
+  assert.equal(Core.normalizeApplication({ company: 'X', stage: 'REJECTED' }).stage, 'Rejected');
+  // A stage that matches nothing still gets the safe default.
+  assert.equal(Core.normalizeApplication({ company: 'X', stage: 'whatever' }).stage, 'Saved');
+
+  const apps = Core.csvToApplications('company,role,stage\nAcme,Intern,assessment');
+  assert.equal(apps[0].stage, 'Assessment');
+});
+
 test('impossible deadlines are rejected, real ones kept', () => {
   // JavaScript rolls 2027-02-30 forward to 2 March instead of
   // erroring, so a bad date from a CSV import used to move silently.
